@@ -96,7 +96,7 @@ footer := g.AddText("x" D(22) " y" D(124) " w" D(WIDTH - 44) " h" D(18) " Backgr
 
 WinSetTransColor(C_KEY, g)
 
-search.OnEvent("Change", (*) => Refresh())
+search.OnEvent("Change", (*) => SetTimer(Refresh, -80))
 lv.OnEvent("Click", (ctrl, row) => row && LaunchSelected())
 g.OnEvent("Escape", (*) => HideUI())
 OnMessage(0x0006, WM_ACTIVATE)       ; esconde ao perder o foco
@@ -134,6 +134,9 @@ Hotkey(HOTKEY_OPEN, (*) => Toggle())
 
 if (A_Args.Length && A_Args[1] = "/welcome")
     SetTimer(Welcome, -300)
+
+if (A_Args.Length && A_Args[1] = "/show")      ; usado na auto-recuperação (ver ShowUI)
+    SetTimer(() => ShowUI(), -200)
 
 if (A_Args.Length && A_Args[1] = "/preview") {     ; usado só para tirar print
     ShowUI(false)
@@ -220,6 +223,14 @@ Toggle() {
 }
 
 ShowUI(activate := true) {
+    ; Se a janela principal morreu por algum motivo externo (reset do driver de vídeo/DWM,
+    ; troca de monitor, etc.), o WinActivate abaixo travaria com "Target window not found".
+    ; Em vez disso, o app se reinicia sozinho e já reabre a busca em seguida.
+    if (activate && !DllCall("IsWindow", "ptr", g.Hwnd)) {
+        Run('"' A_ScriptFullPath '" /show')
+        ExitApp()
+    }
+
     search.Value := ""
     Refresh()
     g.Show("xCenter y" Round(A_ScreenHeight * 0.22) " AutoSize Hide")
